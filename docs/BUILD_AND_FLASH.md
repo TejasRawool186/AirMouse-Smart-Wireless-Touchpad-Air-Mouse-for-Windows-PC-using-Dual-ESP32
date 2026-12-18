@@ -1,78 +1,37 @@
 # Build and Flash Procedure
 
-## A. Transmitter
+> **Arduino IDE folder note:** Arduino IDE requires a `.ino` file to live in a folder with the same name when opening directly. When opening `Gravix_Zyro_Controller.ino` or `Gravix_Zyro_Receiver.ino`, Arduino IDE will offer to create the matching sketch folder automatically—or you can copy the file into a temporary sketch folder to compile/upload.
 
-### Step 1 — Assemble
+## A. Controller (`Gravix_Zyro_Controller.ino` — ESP32-WROOM-32)
 
-Complete the connections in `WIRING.md` before applying power.
+1. Complete all wiring in [`WIRING.md`](WIRING.md) before powering on.
+2. Connect the ESP32-WROOM-32 to your PC with a **data-capable** USB cable.
+3. In Arduino IDE:
+   - **Tools → Board** → `ESP32 Dev Module`
+   - **Tools → Port** → select the WROOM-32 COM port
+4. Open [`../Gravix_Zyro_Controller.ino`](../Gravix_Zyro_Controller.ino), click **Verify**, then **Upload**.
+   *(Hold `BOOT` if the board waits for download mode.)*
+5. Open **Serial Monitor** at `115200` baud.
+6. During boot calibration:
+   - Keep the **joystick centered**.
+   - Keep the **controller still** until `Controller ready` appears.
 
-### Step 2 — Connect USB
+## B. Receiver (`Gravix_Zyro_Receiver.ino` — ESP32-S3-32E N16R8)
 
-Connect the WROOM-32 development board to the computer using a **data-capable** USB cable.
-
-### Step 3 — Select board and port
-
-In Arduino IDE:
-
-- Tools → Board → select the correct ESP32 board.
-- Tools → Port → select the COM port for the transmitter.
-
-### Step 4 — Verify
-
-Open:
-
-`firmware/ESP32-WROOM-32-Controller/ESP32-WROOM-32-Controller.ino`
-
-Click **Verify**.
-
-### Step 5 — Upload
-
-Click **Upload**.
-
-If the board waits for download mode, hold BOOT while the IDE starts uploading, then release it when flashing begins.
-
-### Step 6 — Open Serial Monitor
-
-Set the baud rate to `115200`.
-
-### Step 7 — Startup calibration
-
-During startup:
-
-1. Keep the joystick centered.
-2. Keep the controller physically still while the gyro is calibrated.
-3. Do not move the joystick during calibration.
-
-## B. Receiver
-
-The receiver must be an actual ESP32-S3 USB-HID sketch. The file currently supplied under `ESP32-S3 USB Receiver.ino` is identical in content to the WROOM transmitter sketch, so it must not be treated as the receiver firmware.
-
-When the correct S3 receiver sketch is available:
-
-1. Select the exact ESP32-S3 board.
-2. Configure the native USB device/CDC/HID options appropriate to that board.
-3. Select the receiver COM/USB port.
-4. Verify.
-5. Upload.
-6. Connect the S3 native USB port to Windows.
-7. Check Windows Device Manager for the USB HID device.
-
-Espressif documents native USB device support for ESP32-S3 and the Arduino-ESP32 USB configuration here:
-https://docs.espressif.com/projects/arduino-esp32/en/latest/api/usb.html
+1. Connect the ESP32-S3-32E N16R8 to your PC via USB.
+2. In Arduino IDE:
+   - **Tools → Board** → `ESP32S3 Dev Module`
+   - **Tools → USB Mode** → `USB-OTG (TinyUSB)`
+   - **Tools → USB CDC On Boot** → `Enabled`
+   - **Tools → Port** → select the ESP32-S3 COM port
+3. Open [`../Gravix_Zyro_Receiver.ino`](../Gravix_Zyro_Receiver.ino), click **Verify**, then **Upload**.
+4. Plug the ESP32-S3 **native USB port** into your Windows 11 PC.
+5. Verify **USB HID Mouse / Keyboard** appears in Windows Device Manager.
 
 ## C. First complete-system test
 
-Do not begin with every input at once. Use this order:
-
-1. Transmitter boots.
-2. LCD starts.
-3. CST816D is detected.
-4. MPU6050 is detected.
-5. OLED is detected if fitted.
-6. Buttons report expected states.
-7. Joystick values move from negative to positive around the calibrated center.
-8. ESP-NOW packets increment.
-9. Receiver gets packets.
-10. USB HID enumerates on Windows.
-11. Test one mouse action.
-12. Test the remaining controls.
+1. Power on the Controller (`Gravix_Zyro_Controller.ino`) and confirm LCD & OLED show `Radio: OK`, `IMU: OK`, `Touch: READY`.
+2. Plug in the Receiver (`Gravix_Zyro_Receiver.ino`) and confirm Serial Monitor shows `RX=...` packets incrementing.
+3. Test touchpad movement and tap-to-click.
+4. Test joystick simultaneous cursor movement.
+5. Test `BTN_LEFT` (GPIO13), `BTN_RIGHT` (GPIO14), and `BTN_BACK` (GPIO26).
