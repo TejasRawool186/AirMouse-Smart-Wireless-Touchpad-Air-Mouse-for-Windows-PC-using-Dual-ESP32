@@ -1,98 +1,35 @@
 # Troubleshooting
 
-## 1. Arduino IDE does not show the board
+## 1. Upload fails / board not detected
+- Use a **data-capable** USB cable (avoid charge-only cables and unpowered hubs).
+- Select the correct Board and COM port in Arduino IDE.
+- Hold `BOOT` while starting upload, release once flashing begins, or lower Upload Speed to `115200`.
 
-- Use a known-good USB data cable.
-- Try another USB port.
-- Avoid USB hubs during initial flashing.
-- Install the Espressif ESP32 board package.
-- Check Device Manager on Windows for a newly created COM port.
+## 2. `IMU not responding at 0x68`
+- Check `VCC → 3V3`, `GND → GND`, `SDA → GPIO21`, `SCL → GPIO22`, `AD0 → GND`.
+- Verify SDA/SCL are not swapped.
 
-## 2. Upload fails with connection timeout
+## 3. Touchpad not responding (`CST816D` at `0x15`)
+- Check `TP_SDA → GPIO21`, `TP_SCL → GPIO22`, `TP_RST → GPIO32`, `TP_INT → GPIO34`.
+- Confirm common `GND` and `3V3` power.
 
-Try:
+## 4. OLED is blank
+- `Gravix_Zyro_Controller.ino` initializes the SSD1306 at address `0x3C` only. Verify your OLED module is set to `0x3C` and wired to `GPIO21`/`GPIO22`.
 
-1. Select the correct board.
-2. Select the correct port.
-3. Press and hold BOOT.
-4. Start upload.
-5. Release BOOT when the IDE reports that flashing has started.
-6. If necessary, reduce upload speed to 115200.
+## 5. LCD is blank
+- Check SPI pins: `SCLK=18`, `MISO=19`, `MOSI=23`, `CS=5`, `DC=27`, `RST=33`, `BL=17`.
 
-Espressif documents these common upload checks:
-https://docs.espressif.com/projects/arduino-esp32/en/latest/troubleshooting.html
+## 6. Joystick cursor drifts
+- Power-cycle the controller with the joystick untouched/centered so boot calibration (150 samples) captures the true center.
 
-## 3. `MPU6050 NOT FOUND`
+## 7. `BTN_MODE` (`GPIO25`) or `JOY_SW` (`GPIO35`) do nothing
+- This is **intentional** in `Gravix_Zyro_Controller.ino`:
+  - `BTN_MODE` (`GPIO25`) is disabled because the firmware runs in fixed simultaneous Touchpad + Joystick mode.
+  - `JOY_SW` (`GPIO35`) is ignored because `GPIO35` has no internal pull-up and a floating pin causes false clicks.
 
-Check:
+## 8. Receiver gets no ESP-NOW packets
+- Confirm both `Gravix_Zyro_Controller.ino` and `Gravix_Zyro_Receiver.ino` are flashed and both use `ESPNOW_CHANNEL = 1`, `PACKET_MAGIC = 0xC0DE`, `PACKET_VERSION = 3`.
 
-- VCC → 3V3
-- GND → GND
-- SDA → GPIO21
-- SCL → GPIO22
-- AD0 → GND
-- module actually uses address `0x68`
-- SDA/SCL wires are not swapped
-
-## 4. `CST816D @0x15: NOT FOUND`
-
-Check:
-
-- TP_SDA → GPIO21
-- TP_SCL → GPIO22
-- TP_RST → GPIO32
-- TP_INT → GPIO34
-- display module is powered
-- I2C wiring has a common GND
-
-## 5. OLED does not appear
-
-The supplied code tries addresses `0x3C` and `0x3D`. Check SDA/SCL and power. The OLED is optional in the supplied transmitter code, so the controller can continue without it.
-
-## 6. LCD is blank
-
-Check:
-
-- 3V3 → display 3V3
-- GND → display GND
-- MOSI → GPIO23
-- MISO → GPIO19
-- SCLK → GPIO18
-- CS → GPIO5
-- DC → GPIO27
-- RESET → GPIO33
-- BL → GPIO17
-
-Also verify that the physical display is the same ST7789-based Waveshare 2-inch module expected by the project.
-
-## 7. Button behaves backwards
-
-That is expected with `INPUT_PULLUP` if interpreted incorrectly. The electrical behavior is:
-
-```text
-Released = HIGH
-Pressed  = LOW
-```
-
-If a 4-pin switch behaves permanently pressed, identify the two internal pin pairs with a multimeter and use one leg from each pair.
-
-## 8. Joystick cursor drifts
-
-Power-cycle the controller with the joystick centered so the startup calibration can measure its center. Check that the joystick output pins are connected to GPIO36 and GPIO39 and that the joystick is powered correctly.
-
-## 9. ESP-NOW does not communicate
-
-Check that both ESP32 devices:
-
-- use the same Wi-Fi/ESP-NOW channel;
-- initialize ESP-NOW successfully;
-- are powered reliably;
-- use compatible packet structure/version.
-
-The supplied transmitter explicitly uses channel 1.
-
-## 10. Windows does not see the receiver as a mouse/keyboard
-
-The ESP32-S3 must run a native USB HID **receiver** sketch. The uploaded file currently named `ESP32-S3 USB Receiver.ino` is not that firmware; it contains the transmitter code and is preserved unchanged for traceability.
-
-Do not troubleshoot Windows HID enumeration until the correct receiver firmware has been flashed.
+## 9. Windows 11 does not see USB HID Mouse/Keyboard
+- Ensure `Gravix_Zyro_Receiver.ino` is flashed to the **ESP32-S3** with **Tools → USB Mode → USB-OTG (TinyUSB)**.
+- Plug into the ESP32-S3's **native USB port** (not a UART-only port).

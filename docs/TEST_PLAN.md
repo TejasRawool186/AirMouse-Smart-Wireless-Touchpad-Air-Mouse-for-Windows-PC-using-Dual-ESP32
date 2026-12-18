@@ -1,60 +1,34 @@
 # Verification Test Plan
 
-Use this checklist before calling a build release-ready.
+Use this checklist to verify `Gravix_Zyro_Controller.ino` and `Gravix_Zyro_Receiver.ino`.
 
 ## Hardware tests
 
-- [ ] All grounds are common.
-- [ ] Display 3V3 is connected correctly.
-- [ ] Display VCC is NC for this configuration.
-- [ ] Display SD_CS is NC.
-- [ ] MPU6050 AD0 is tied to GND.
-- [ ] XDA/XCL are NC.
-- [ ] Five 4-pin buttons were pair-identified with a continuity test.
-- [ ] Joystick SW is GPIO35.
-- [ ] Joystick X/Y are GPIO36/GPIO39.
+- [ ] All modules share a common `GND` and `3V3` rail.
+- [ ] LCD `SD_CS` is NC; `VCC` is NC (when powered via `3V3`).
+- [ ] IMU `AD0` is tied to `GND` (`0x68`).
+- [ ] `BTN_LEFT` (`GPIO13`), `BTN_RIGHT` (`GPIO14`), `BTN_BACK` (`GPIO26`) wired to `GND`.
+- [ ] Joystick `VRX` (`GPIO36`) and `VRY` (`GPIO39`) connected.
 
-## Transmitter boot tests
+## Controller boot tests (`Gravix_Zyro_Controller.ino`)
 
-- [ ] Serial output starts at 115200.
-- [ ] CST816D reports `0x15` when present.
-- [ ] MPU6050 reports `0x68` when present.
-- [ ] OLED reports `0x3C` or `0x3D` when present.
-- [ ] LCD backlight turns on.
-- [ ] Startup joystick calibration completes.
-- [ ] Startup gyro calibration completes when IMU is present.
-- [ ] ESP-NOW initializes.
-- [ ] Packet sequence increments.
+- [ ] Serial output starts at `115200` baud.
+- [ ] IMU reports `WHO_AM_I` (e.g. `0x70`) and `IMU raw data ready`.
+- [ ] OLED (`0x3C`) and ST7789 LCD (`240×320`) display status.
+- [ ] Startup joystick calibration and gyro calibration complete.
+- [ ] `Controller ready` prints and ESP-NOW broadcasts at ~100 Hz.
 
 ## Input tests
 
-- [ ] B1 changes bit 0.
-- [ ] B2 changes bit 1.
-- [ ] B3 changes bit 2 and toggles mode.
-- [ ] B4 changes bit 3.
-- [ ] B5 changes bit 4.
-- [ ] Joystick SW changes bit 5.
-- [ ] Joystick X moves across its expected range.
-- [ ] Joystick Y moves across its expected range.
-- [ ] Touch coordinates update.
-- [ ] Touch gestures generate non-zero gesture codes.
-- [ ] Gyro values change when the controller rotates.
+- [ ] Touchpad moves cursor (`touchX` 0–319, `touchY` 0–239) and tap (<260 ms, ≤8 px) left-clicks.
+- [ ] Joystick moves cursor simultaneously with touchpad.
+- [ ] `BTN_LEFT` (`GPIO13`) performs left click/hold.
+- [ ] `BTN_RIGHT` (`GPIO14`) performs right click/hold.
+- [ ] `BTN_BACK` (`GPIO26`) triggers `Alt + Left Arrow`.
+- [ ] CST816D gestures (`0x01`, `0x02`, `0x03`, `0x04`, `0x0B`, `0x0C`) trigger expected actions.
 
-## Wireless tests
+## Receiver & Windows 11 tests (`Gravix_Zyro_Receiver.ino`)
 
-- [ ] Receiver is on the same ESP-NOW channel.
-- [ ] Receiver validates packet magic.
-- [ ] Receiver validates packet version.
-- [ ] Receiver sees increasing sequence numbers.
-- [ ] Receiver handles a temporary wireless outage.
-- [ ] Held HID buttons are released after a link timeout.
-
-## Windows tests
-
-- [ ] ESP32-S3 enumerates as a USB HID device.
-- [ ] Mouse pointer moves.
-- [ ] Left/right actions work.
-- [ ] Back/forward actions work if implemented.
-- [ ] Keyboard mode works if implemented.
-- [ ] Touch actions work if implemented.
-- [ ] Disconnecting the transmitter does not leave a mouse button permanently held.
+- [ ] ESP32-S3 enumerates as a native USB HID Mouse + Keyboard on Windows 11.
+- [ ] Serial Monitor shows `RX=... seq=...` incrementing.
+- [ ] Powering off the controller triggers `Controller timeout; releasing HID inputs` within 350 ms and releases all held buttons/keys.
