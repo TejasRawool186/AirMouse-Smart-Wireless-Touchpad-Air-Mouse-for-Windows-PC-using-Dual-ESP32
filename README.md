@@ -1,30 +1,37 @@
-# Smart Wireless Touchpad & Air Mouse for Windows PC using Dual ESP32
+# Gravix Zyro by AirNex — Dual-ESP32 Wireless Touchpad & Controller
 
-A dual-ESP32 wireless controller that combines a touch display, motion sensing, joystick and physical controls on a handheld ESP32-WROOM-32 transmitter, then presents the received controls to a Windows PC through an ESP32-S3 USB HID receiver.
+A dual-ESP32 wireless controller (**Gravix Zyro by AirNex**) that combines a capacitive touch display, analog joystick, physical mouse/navigation buttons, and an IMU sensor on a handheld **ESP32-WROOM-32** controller, streaming inputs over ESP-NOW to an **ESP32-S3-32E N16R8** native USB HID receiver for Windows 11.
 
-## Project status
+## Final Firmware
 
-> **Important source note:** The two `.ino` files supplied with the project were inspected. The uploaded file named `ESP32-S3 USB Receiver.ino` contains the same WROOM-32 transmitter sketch as the uploaded `ESP32-WROOM-32 Controller.ino`. The repository therefore preserves that upload unchanged under `firmware/uploaded-source/` and separately documents the intended S3 receiver role. Do not flash the uploaded S3 file to an ESP32-S3 as receiver firmware unless it has been replaced with the actual receiver sketch.
+| Role | Target Board | Firmware File |
+|---|---|---|
+| **Controller (Transmitter)** | ESP32-WROOM-32 | [`Gravix_Zyro_Controller.ino`](Gravix_Zyro_Controller.ino) |
+| **Receiver (USB HID)** | ESP32-S3-32E N16R8 | [`Gravix_Zyro_Receiver.ino`](Gravix_Zyro_Receiver.ino) |
+
+Both sketches run in **fixed simultaneous Touchpad + Joystick mode** (`MODE_TOUCHPAD = 0`) at ~100 Hz over ESP-NOW Channel 1.
 
 ## System overview
 
 ```mermaid
 flowchart LR
-    A[Waveshare 2-inch Touch LCD\nST7789T3 + CST816D]
-    B[MPU6050]
-    C[Joystick]
-    D[5 Push Buttons]
-    E[ESP32-WROOM-32\nTRANSMITTER]
-    F[ESP-NOW\n2.4 GHz]
-    G[ESP32-S3\nUSB HID RECEIVER]
-    H[USB]
-    I[Windows PC]
+    A[2-inch Touch LCD\nST7789 + CST816D]
+    B[IMU 0x68\nMPU6050/6500-compatible]
+    C[SSD1306 OLED\n128x64]
+    D[Analog Joystick\nX/Y]
+    E[Physical Buttons\nLeft / Right / Back]
+    F[ESP32-WROOM-32\nGravix_Zyro_Controller.ino]
+    G[ESP-NOW\n2.4 GHz Ch 1]
+    H[ESP32-S3-32E N16R8\nGravix_Zyro_Receiver.ino]
+    I[Native USB HID\nMouse + Keyboard]
+    J[Windows 11 PC]
 
-    A --> E
-    B --> E
-    C --> E
-    D --> E
-    E --> F --> G --> H --> I
+    A --> F
+    B --> F
+    F --> C
+    D --> F
+    E --> F
+    F --> G --> H --> I --> J
 ```
 
 ## Circuit diagrams
@@ -38,71 +45,51 @@ flowchart LR
 ## Repository map
 
 ```text
-Smart-Wireless-Touchpad-Air-Mouse/
+AirMouse/
 ├── README.md
 ├── LICENSE
 ├── .gitignore
+├── Gravix_Zyro_Controller.ino           # Final ESP32-WROOM-32 controller firmware
+├── Gravix_Zyro_Receiver.ino             # Final ESP32-S3 USB HID receiver firmware
 ├── circuit_image -main.png
 ├── circuit_image.png
 ├── docs/
 │   ├── ARDUINO_IDE_SETUP.md
-│   ├── WIRING.md
-│   ├── BUILD_AND_FLASH.md
 │   ├── ARCHITECTURE.md
+│   ├── BUILD_AND_FLASH.md
 │   ├── CONTROLS.md
 │   ├── ESP_NOW_PROTOCOL.md
-│   ├── TROUBLESHOOTING.md
+│   ├── GITHUB_SETUP.md
+│   ├── TEAM_GUIDE.md
 │   ├── TEST_PLAN.md
-│   └── TEAM_GUIDE.md
-├── firmware/
-│   ├── ESP32-WROOM-32-Controller/
-│   │   └── ESP32-WROOM-32-Controller.ino
-│   ├── ESP32-S3-USB-Receiver/
-│   │   └── ESP32-S3-USB-Receiver.uploaded.ino
-│   └── uploaded-source/
-│       ├── ESP32-WROOM-32 Controller.ino
-│       └── ESP32-S3 USB Receiver.ino
+│   ├── TROUBLESHOOTING.md
+│   └── WIRING.md
 └── hardware/
     └── CONNECTION_CHECKLIST.md
 ```
 
 ## Quick start
 
-1. Install Arduino IDE 2.
-2. Install the Espressif `esp32` board package.
-3. Install the required libraries listed in [`docs/ARDUINO_IDE_SETUP.md`](docs/ARDUINO_IDE_SETUP.md).
-4. Build the transmitter first using [`firmware/ESP32-WROOM-32-Controller/ESP32-WROOM-32-Controller.ino`](firmware/ESP32-WROOM-32-Controller/ESP32-WROOM-32-Controller.ino).
-5. Wire the transmitter exactly as described in [`docs/WIRING.md`](docs/WIRING.md).
-6. Verify the transmitter serial output and sensor detection.
-7. Program the ESP32-S3 with the **actual receiver sketch**. The currently uploaded file in `firmware/ESP32-S3-USB-Receiver/` is preserved for traceability and is not receiver firmware.
-8. Test the complete chain using [`docs/TEST_PLAN.md`](docs/TEST_PLAN.md).
+1. Install **Arduino IDE 2** and the Espressif `esp32` board package.
+2. Install the required libraries listed in [`docs/ARDUINO_IDE_SETUP.md`](docs/ARDUINO_IDE_SETUP.md).
+3. Wire the controller according to [`docs/WIRING.md`](docs/WIRING.md).
+4. Flash [`Gravix_Zyro_Controller.ino`](Gravix_Zyro_Controller.ino) to the **ESP32-WROOM-32** controller.
+5. Flash [`Gravix_Zyro_Receiver.ino`](Gravix_Zyro_Receiver.ino) to the **ESP32-S3-32E N16R8** receiver with Native USB HID enabled.
+6. Plug the ESP32-S3 native USB port into Windows 11 and verify using [`docs/TEST_PLAN.md`](docs/TEST_PLAN.md).
 
 ## Core hardware
 
-### Transmitter
+### Controller (`Gravix_Zyro_Controller.ino` — ESP32-WROOM-32)
+- **ST7789 240×320 TFT LCD** (SPI VSPI: SCLK 18, MISO 19, MOSI 23, CS 5, DC 27, RST 33, BL 17)
+- **CST816D Capacitive Touch** (I2C `0x15`: SDA 21, SCL 22, INT 34, RST 32)
+- **SSD1306 128×64 OLED** (I2C `0x3C`: SDA 21, SCL 22)
+- **IMU Sensor** (I2C `0x68`, `WHO_AM_I=0x70`, MPU6050/6500-compatible raw register read)
+- **2-Axis Analog Joystick** (`JOY_X=36`, `JOY_Y=39`; `JOY_SW=35` intentionally disabled without external 10 kΩ pull-up)
+- **4 Physical Push Buttons** (`BTN_LEFT=13`, `BTN_RIGHT=14`, `BTN_BACK=26`; `BTN_MODE=25` intentionally disabled)
 
-- ESP32-WROOM-32 development board
-- Waveshare 2-inch Capacitive Touch LCD, 240×320, ST7789T3 + CST816D
-- MPU6050
-- SSD1306 128×64 I2C OLED
-- 2-axis analog joystick with push switch
-- 5 × 4-pin tactile push buttons
-
-### Receiver
-
-- ESP32-S3 board with native USB device support
-- USB data cable to Windows PC
-
-## Key design decisions
-
-- I2C bus: GPIO21 SDA, GPIO22 SCL.
-- LCD SPI: GPIO18 SCLK, GPIO23 MOSI, GPIO19 MISO, GPIO5 CS, GPIO27 DC, GPIO33 RESET.
-- LCD backlight: GPIO17.
-- CST816D touch reset: GPIO32; interrupt input: GPIO34.
-- MPU6050 address: `0x68` with AD0 tied to GND.
-- ESP-NOW channel: channel 1 in the supplied transmitter sketch.
-- Transmitter sends a compact `ControllerPacket` at approximately 50 Hz.
-- Joystick calibration and gyro-bias calibration run during startup.
+### Receiver (`Gravix_Zyro_Receiver.ino` — ESP32-S3-32E N16R8)
+- **ESP32-S3-32E N16R8** with native USB device support (`USBHIDMouse` + `USBHIDKeyboard`)
+- USB data cable to Windows 11 PC
 
 ## Documentation
 
@@ -115,8 +102,5 @@ Smart-Wireless-Touchpad-Air-Mouse/
 - [Troubleshooting](docs/TROUBLESHOOTING.md)
 - [Verification test plan](docs/TEST_PLAN.md)
 - [Team/developer guide](docs/TEAM_GUIDE.md)
+- [GitHub setup](docs/GITHUB_SETUP.md)
 - [Physical connection checklist](hardware/CONNECTION_CHECKLIST.md)
-
-## External documentation
-
-The Arduino-ESP32 installation and ESP32 board-package process should be checked against the current Espressif documentation. ESP-NOW is documented by Espressif as a low-latency direct communication protocol between ESP32-family devices. Native USB device support is available on ESP32-S3 chips. See the setup guide for the official links.
