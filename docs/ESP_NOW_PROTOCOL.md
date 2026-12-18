@@ -1,74 +1,39 @@
 # ESP-NOW Packet Protocol
 
-The transmitter and receiver communicate using one fixed binary structure called `ControllerPacket`.
+The controller (`Gravix_Zyro_Controller.ino`) and receiver (`Gravix_Zyro_Receiver.ino`) communicate over **ESP-NOW Channel 1** using a fixed binary struct `ControllerPacket` (broadcast to `FF:FF:FF:FF:FF:FF`).
 
-## Packet definition
+## 1. Packet definition
 
 ```cpp
 struct ControllerPacket {
-  uint16_t magic;
-  uint8_t version;
-  uint8_t mode;
-  uint8_t buttons;
-  uint8_t gesture;
-  uint32_t seq;
-  int16_t joy_x;
-  int16_t joy_y;
-  uint16_t touch_x;
-  uint16_t touch_y;
-  int16_t gyro_x;
-  int16_t gyro_y;
-  int16_t gyro_z;
-  int16_t accel_x;
-  int16_t accel_y;
-  int16_t accel_z;
-  uint32_t uptime_ms;
+  uint16_t magic;       // 0xC0DE
+  uint8_t version;      // 3
+  uint8_t mode;         // 0 = MODE_TOUCHPAD (fixed combined mode)
+  uint8_t buttons;      // Bitfield (see below)
+  uint8_t touchActive;  // 1 if finger detected, 0 otherwise
+  uint8_t gesture;      // CST816D gesture event (0 if none/unchanged)
+  uint16_t touchX;      // 0..319
+  uint16_t touchY;      // 0..239
+  int16_t joyX;         // -1000..1000
+  int16_t joyY;         // -1000..1000
+  int16_t gyroX;        // milli-rad/s
+  int16_t gyroY;        // milli-rad/s
+  int16_t gyroZ;        // milli-rad/s
+  uint32_t sequence;    // Monotonically increasing packet counter
 };
 ```
 
-## Field meanings
+## 2. Button bitfield (`buttons`)
 
-| Field | Meaning |
-|---|---|
-| `magic` | Packet signature; supplied firmware uses `0xC0DE` |
-| `version` | Protocol version; supplied firmware uses `1` |
-| `mode` | `0` mouse, `1` keyboard-assist |
-| `buttons` | Bitfield for B1-B5 and joystick switch |
-| `gesture` | CST816D gesture code, `0` when no new gesture is sent |
-| `seq` | Monotonically increasing packet sequence |
-| `joy_x` | Calibrated joystick X, approximately -1000..1000 |
-| `joy_y` | Calibrated joystick Y, approximately -1000..1000 |
-| `touch_x` | Touch X, 0..239 |
-| `touch_y` | Touch Y, 0..319 |
-| `gyro_x/y/z` | Gyro values scaled to milli-rad/s |
-| `accel_x/y/z` | Acceleration values scaled by 100 from m/s² |
-| `uptime_ms` | Transmitter uptime in milliseconds |
+| Bit | Pin | Meaning |
+|---:|---|---|
+| `0` | `GPIO13` (`BTN_LEFT`) | Left mouse button |
+| `1` | `GPIO14` (`BTN_RIGHT`) | Right mouse button |
+| `2` | `GPIO25` (`BTN_MODE`) | Unused (disabled in `readButtons()`) |
+| `3` | `GPIO26` (`BTN_BACK`) | Back (`Alt + Left Arrow`) |
 
-## Button bits
+## 3. Timing & Watchdog
 
-| Bit | Source |
-|---:|---|
-| 0 | B1 / GPIO13 |
-| 1 | B2 / GPIO14 |
-| 2 | B3 / GPIO25 |
-| 3 | B4 / GPIO26 |
-| 4 | B5 / GPIO4 |
-| 5 | Joystick SW / GPIO35 |
-
-## Timing
-
-The supplied transmitter sends the normal packet approximately every 20 ms, or about 50 packets per second.
-
-## Validation requirements for receiver
-
-A receiver should validate:
-
-1. packet length equals `sizeof(ControllerPacket)`;
-2. `magic == 0xC0DE`;
-3. `version == 1`;
-4. sequence number is not an old duplicate;
-5. packet age is below the configured safety timeout.
-
-## Channel
-
-The supplied transmitter configures ESP-NOW channel 1. The receiver must operate on the same channel.
+- **Controller send rate**: every `10,000 µs` (**~100 Hz**).
+- **Receiver validation**: checks `len == sizeof(ControllerPacket)`, `magic == 0xC0DE`, `version == 3`, `mode <= 2`, and `p.sequence != lastSequence`.
+- **Receiver timeout**: if no valid packet is received for **350 ms**, `releaseAllInputs()` releases all held mouse buttons and keyboard keys.
